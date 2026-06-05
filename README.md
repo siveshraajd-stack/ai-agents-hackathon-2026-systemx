@@ -69,8 +69,6 @@ Create `.env` file in backend folder:
 - 🌐 Bilingual Tamil/English responses
 - 📊 Live dataset interaction counter
 
-## 📱 Screenshots
-[Add screenshots here]
 
 ## 🎯 Real World Impact
 - 48,000+ factory accidents in India annually
