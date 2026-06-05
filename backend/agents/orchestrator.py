@@ -9,7 +9,7 @@ client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 SYSTEM_PROMPT = """You are a Tamil factory safety AI orchestrator.
 You receive worker reports about hazards in Tamil or English.
-You must identify and respond ONLY in this JSON format:
+You must identify and respond ONLY in this JSON format with no extra text:
 {
   "hazard_type": "fire/chemical/electrical/mechanical/fall/slip/other",
   "severity": "low/medium/critical",
@@ -28,7 +28,8 @@ def orchestrate(user_input: str) -> dict:
         ],
         max_tokens=500
     )
-    result = json.loads(response.choices[0].message.content)
+    text = response.choices[0].message.content
+    result = json.loads(text)
     return result
 
 if __name__ == "__main__":

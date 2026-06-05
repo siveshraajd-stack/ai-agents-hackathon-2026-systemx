@@ -1,62 +1,43 @@
 import os
-import json
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from flask import Flask, request, jsonify
+from flask_cors import CORS
 from dotenv import load_dotenv
 
 load_dotenv()
 
-from agents.orchestrator import orchestrate
 from agents.hazard_agent import seed_database, find_similar_incidents
+from agents.orchestrator import orchestrate
 from agents.logger import log_interaction
 
-app = FastAPI(title="Tamil Worker Safety AI Agent")
+app = Flask(__name__)
+CORS(app)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"]
-)
-
-# Seed database on startup
 seed_database()
+print("Server ready!")
 
-class HazardReport(BaseModel):
-    text: str
-
-@app.get("/")
+@app.route("/")
 def home():
-    return {"status": "Tamil Safety Agent Running"}
+    return jsonify({"status": "Tamil Safety Agent Running"})
 
-@app.post("/report")
-async def report_hazard(report: HazardReport):
-    # Step 1 - Orchestrator analyzes the report
-    analysis = orchestrate(report.text)
-    
-    # Step 2 - Find similar past incidents
-    similar = find_similar_incidents(report.text)
-    
-    # Step 3 - Log to dataset
+@app.route("/report", methods=["POST"])
+def report_hazard():
+    data = request.json
+    text = data.get("text", "")
+    analysis = orchestrate(text)
+    similar = find_similar_incidents(text)
     log_interaction(
-        input_tamil=report.text,
+        input_tamil=text,
         input_english=analysis.get("response_english", ""),
         hazard_type=analysis.get("hazard_type", "unknown"),
         severity=analysis.get("severity", "unknown"),
         response_tamil=analysis.get("response_tamil", ""),
         response_english=analysis.get("response_english", "")
     )
-    
-    # Step 4 - Return full response
-    return {
-        "analysis": analysis,
-        "similar_incidents": similar,
-        "status": "logged"
-    }
+    return jsonify({"analysis": analysis, "status": "logged"})
 
-@app.post("/correct")
-async def correct_response(data: dict):
+@app.route("/correct", methods=["POST"])
+def correct_response():
+    data = request.json
     log_interaction(
         input_tamil=data.get("input_tamil", ""),
         input_english=data.get("input_english", ""),
@@ -66,4 +47,7 @@ async def correct_response(data: dict):
         response_english=data.get("response_english", ""),
         correction_applied=True
     )
-    return {"status": "correction logged, dataset improved"}
+    return jsonify({"status": "correction logged"})
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8000, debug=True)
